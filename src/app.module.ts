@@ -10,6 +10,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { CatalogModule } from './catalog/catalog.module';
+import { InventoryModule } from './inventory/inventory.module';
 
 interface GraphqlRequest {
   headers: Record<string, string | string[] | undefined>;
@@ -56,6 +57,7 @@ const validateEnvironment = (config: Record<string, unknown>) => {
     UsersModule,
     AuthModule,
     CatalogModule,
+    InventoryModule,
   ],
   controllers: [AppController],
   providers: [AppService, HealthResolver],

@@ -149,29 +149,31 @@ npm run lint
 
 Each phase is a separate implementation checkpoint and should be committed after its relevant tests and validation pass.
 
-### Phase 01 — Project Setup: Complete
+### Phase 01 — Project Setup (Complete)
 
 - Initialize NestJS project.
 - Configure TypeScript and ESLint.
 - Install GraphQL and Apollo.
 - Configure environment variables.
-- Prepare Docker Compose foundation.
+- Prepare Docker Compose.
+- Foundation.
 
-### Phase 02 — Database Architecture: Complete
+### Phase 02 — Database Architecture (Complete)
 
 - Configure PostgreSQL.
 - Install Prisma.
-- Design the initial database schema.
-- Create and apply the initial migration.
-- Establish initial model relationships.
+- Design database schema.
+- Create migrations.
+- Establish model relationships.
 
-### Phase 03 — Authentication & Authorization: Foundation complete
+### Phase 03 — Authentication & Authorization (Foundation complete)
 
-- User registration and login.
+- User registration.
+- Login.
 - JWT access tokens.
 - Password hashing.
-- Role enum and role-based guard/decorator foundation.
-- GraphQL authentication guard and authenticated-user query.
+- Role-based access control (RBAC).
+- GraphQL authentication guards.
 
 ### Phase 04 — User Management
 
@@ -213,11 +215,11 @@ Each phase is a separate implementation checkpoint and should be committed after
 - Payment methods.
 - Payment status.
 - Refund records.
-- Payment-provider integration (later).
+- Payment provider integration (later).
 
 ### Phase 09 — Tables & Reservations
 
-- Manage coffee-shop tables.
+- Manage coffee shop tables.
 - Table availability.
 - Customer reservations.
 - Reservation status.
@@ -240,7 +242,7 @@ Each phase is a separate implementation checkpoint and should be committed after
 
 ### Phase 12 — Deployment & DevOps
 
-- Dockerize the application.
+- Dockerize application.
 - Production configuration.
 - Database backups.
 - CI/CD pipeline.

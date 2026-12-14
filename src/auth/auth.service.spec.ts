@@ -2,7 +2,7 @@ import { UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Role, User } from '@prisma/client';
 import { compare, hash } from 'bcryptjs';
-import { SafeUser, UsersService } from '../users/users.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { AuthService } from './auth.service';
 
 jest.mock('bcryptjs', () => ({
@@ -12,9 +12,12 @@ jest.mock('bcryptjs', () => ({
 
 describe('AuthService', () => {
   let service: AuthService;
-  let users: jest.Mocked<
-    Pick<UsersService, 'create' | 'findByEmail' | 'findById' | 'toSafeUser'>
-  >;
+  let prisma: {
+    user: {
+      create: jest.Mock;
+      findUnique: jest.Mock;
+    };
+  };
   let jwt: jest.Mocked<Pick<JwtService, 'signAsync'>>;
   const user = {
     id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
@@ -30,31 +33,22 @@ describe('AuthService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    users = {
-      create: jest.fn(),
-      findByEmail: jest.fn(),
-      findById: jest.fn(),
-      toSafeUser: jest.fn((record: User): SafeUser => ({
-        id: record.id,
-        email: record.email,
-        firstName: record.firstName,
-        lastName: record.lastName,
-        role: record.role,
-        isActive: record.isActive,
-        createdAt: record.createdAt,
-        updatedAt: record.updatedAt,
-      })),
+    prisma = {
+      user: {
+        create: jest.fn(),
+        findUnique: jest.fn(),
+      },
     };
     jwt = { signAsync: jest.fn().mockResolvedValue('signed-token') };
     service = new AuthService(
-      users as unknown as UsersService,
+      prisma as unknown as PrismaService,
       jwt as unknown as JwtService,
     );
   });
 
   it('registers new accounts with a hash and customer role', async () => {
     (hash as jest.Mock).mockResolvedValue('new-hash');
-    users.create.mockResolvedValue(user);
+    prisma.user.create.mockResolvedValue(user);
 
     const result = await service.register({
       email: ' Person@Example.com ',
@@ -63,12 +57,14 @@ describe('AuthService', () => {
       lastName: ' User ',
     });
 
-    expect(users.create).toHaveBeenCalledWith({
-      email: 'person@example.com',
-      passwordHash: 'new-hash',
-      firstName: 'Test',
-      lastName: 'User',
-      role: Role.CUSTOMER,
+    expect(prisma.user.create).toHaveBeenCalledWith({
+      data: {
+        email: 'person@example.com',
+        passwordHash: 'new-hash',
+        firstName: 'Test',
+        lastName: 'User',
+        role: Role.CUSTOMER,
+      },
     });
     expect(hash).toHaveBeenCalledWith('a-long-password', 12);
     expect(result.accessToken).toBe('signed-token');
@@ -77,7 +73,7 @@ describe('AuthService', () => {
 
   it('rejects duplicate email without exposing persistence details', async () => {
     (hash as jest.Mock).mockResolvedValue('new-hash');
-    users.create.mockRejectedValue({ code: 'P2002' });
+    prisma.user.create.mockRejectedValue({ code: 'P2002' });
 
     await expect(
       service.register({
@@ -90,21 +86,21 @@ describe('AuthService', () => {
   });
 
   it('rejects invalid credentials and inactive accounts', async () => {
-    users.findByEmail.mockResolvedValue(user);
+    prisma.user.findUnique.mockResolvedValue(user);
     (compare as jest.Mock).mockResolvedValue(false);
 
     await expect(
       service.login({ email: user.email, password: 'wrong-password' }),
     ).rejects.toBeInstanceOf(UnauthorizedException);
 
-    users.findByEmail.mockResolvedValue({ ...user, isActive: false });
+    prisma.user.findUnique.mockResolvedValue({ ...user, isActive: false });
     await expect(
       service.login({ email: user.email, password: 'password' }),
     ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
   it('creates a conflict response when email is already in use', async () => {
-    users.create.mockRejectedValue({ code: 'P2002' });
+    prisma.user.create.mockRejectedValue({ code: 'P2002' });
     (hash as jest.Mock).mockResolvedValue('new-hash');
 
     await expect(
@@ -118,15 +114,15 @@ describe('AuthService', () => {
   });
 
   it('validates access tokens against current active user state', async () => {
-    users.findById.mockResolvedValue(user);
+    prisma.user.findUnique.mockResolvedValue(user);
     await expect(service.validateAccessToken(user.id)).resolves.toEqual(user);
 
-    users.findById.mockResolvedValue({ ...user, isActive: false });
+    prisma.user.findUnique.mockResolvedValue({ ...user, isActive: false });
     await expect(service.validateAccessToken(user.id)).resolves.toBeNull();
   });
 
   it('rejects login for unknown accounts', async () => {
-    users.findByEmail.mockResolvedValue(null);
+    prisma.user.findUnique.mockResolvedValue(null);
     await expect(
       service.login({ email: 'missing@example.com', password: 'password' }),
     ).rejects.toBeInstanceOf(UnauthorizedException);

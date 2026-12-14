@@ -9,3 +9,9 @@ export class AuthPayload {
   @Field(() => UserObject)
   user!: UserObject;
 }
+
+@ObjectType()
+export class UserMutationPayload {
+  @Field(() => UserObject)
+  user!: UserObject;
+}

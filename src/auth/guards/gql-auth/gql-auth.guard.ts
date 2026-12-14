@@ -7,7 +7,7 @@ import {
 import { GqlExecutionContext } from '@nestjs/graphql';
 import { JwtService } from '@nestjs/jwt';
 import { User } from '@prisma/client';
-import { AuthService } from '../../auth.service';
+import { PrismaService } from '../../../prisma/prisma.service';
 
 export interface AuthenticatedGraphqlContext {
   req: {
@@ -20,7 +20,7 @@ export interface AuthenticatedGraphqlContext {
 export class GqlAuthGuard implements CanActivate {
   constructor(
     private readonly jwtService: JwtService,
-    private readonly authService: AuthService,
+    private readonly prisma: PrismaService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -36,12 +36,14 @@ export class GqlAuthGuard implements CanActivate {
     }
 
     try {
-      const payload = await this.jwtService.verifyAsync<{ sub: string }>(token);
+      const payload = this.verifyToken(token);
       if (!payload.sub) {
         throw new UnauthorizedException('Token subject is missing');
       }
-      const user = await this.authService.validateAccessToken(payload.sub);
-      if (!user) {
+      const user = await this.prisma.user.findUnique({
+        where: { id: payload.sub },
+      });
+      if (!user?.isActive) {
         throw new UnauthorizedException('User is unavailable');
       }
       request.user = user;
@@ -49,5 +51,10 @@ export class GqlAuthGuard implements CanActivate {
     } catch {
       throw new UnauthorizedException('Invalid or expired access token');
     }
+  }
+
+  private verifyToken(token: string): { sub: string } {
+    // JWT verification is delegated to the injected verifier service.
+    return this.jwtService.verify(token);
   }
 }

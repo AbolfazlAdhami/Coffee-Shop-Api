@@ -3,14 +3,14 @@ import { AuthService } from './auth.service';
 import { AuthResolver } from './auth.resolver';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { UsersModule } from '../users/users.module';
+import { PrismaModule } from '../prisma/prisma.module';
 import { GqlAuthGuard } from './guards/gql-auth/gql-auth.guard';
 import { RolesGuard } from './guards/roles/roles.guard';
 
 @Module({
   imports: [
+    PrismaModule,
     ConfigModule,
-    UsersModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -25,7 +25,7 @@ import { RolesGuard } from './guards/roles/roles.guard';
       }),
     }),
   ],
-  exports: [AuthService, GqlAuthGuard, RolesGuard],
   providers: [AuthService, AuthResolver, GqlAuthGuard, RolesGuard],
+  exports: [AuthService, GqlAuthGuard, RolesGuard, JwtModule],
 })
 export class AuthModule {}

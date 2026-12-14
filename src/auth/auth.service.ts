@@ -7,7 +7,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { Role, User } from '@prisma/client';
 import { compare, hash } from 'bcryptjs';
-import { UsersService } from '../users/users.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { LoginInput } from './dto/login.input';
 import { RegisterInput } from './dto/register.input';
 import { AuthPayload } from './auth.types';
@@ -15,7 +15,7 @@ import { AuthPayload } from './auth.types';
 @Injectable()
 export class AuthService {
   constructor(
-    private readonly usersService: UsersService,
+    private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
   ) {}
 
@@ -23,12 +23,14 @@ export class AuthService {
     const email = input.email.trim().toLowerCase();
     let user: User;
     try {
-      user = await this.usersService.create({
-        email,
-        firstName: input.firstName.trim(),
-        lastName: input.lastName.trim(),
-        passwordHash: await hash(input.password, 12),
-        role: Role.CUSTOMER,
+      user = await this.prisma.user.create({
+        data: {
+          email,
+          firstName: input.firstName.trim(),
+          lastName: input.lastName.trim(),
+          passwordHash: await hash(input.password, 12),
+          role: Role.CUSTOMER,
+        },
       });
     } catch (error) {
       if (
@@ -48,9 +50,9 @@ export class AuthService {
   }
 
   async login(input: LoginInput): Promise<AuthPayload> {
-    const user = await this.usersService.findByEmail(
-      input.email.trim().toLowerCase(),
-    );
+    const user = await this.prisma.user.findUnique({
+      where: { email: input.email.trim().toLowerCase() },
+    });
     if (
       !user ||
       !user.isActive ||
@@ -62,7 +64,7 @@ export class AuthService {
   }
 
   async validateAccessToken(userId: string): Promise<User | null> {
-    const user = await this.usersService.findById(userId);
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
     return user?.isActive ? user : null;
   }
 
@@ -74,7 +76,14 @@ export class AuthService {
     });
     return {
       accessToken,
-      user: this.usersService.toSafeUser(user),
+      user: {
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        role: user.role,
+        isActive: user.isActive,
+      },
     };
   }
 }

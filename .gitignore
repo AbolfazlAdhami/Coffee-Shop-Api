@@ -1,5 +1,6 @@
 # compiled output
 /dist
+/src/schema.gql
 /node_modules
 /build
 

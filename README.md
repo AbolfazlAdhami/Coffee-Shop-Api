@@ -1,98 +1,247 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Coffee Shop API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+A GraphQL API for managing coffee-shop operations, built with NestJS, Apollo Server, PostgreSQL, and Prisma.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Project status
 
-## Description
+| Phase | Status | Notes |
+| --- | --- | --- |
+| 01 — Project Setup | Complete | NestJS, GraphQL/Apollo, environment configuration, Docker foundation |
+| 02 — Database Architecture | Complete | PostgreSQL, Prisma, initial `User`/`Role` schema and migration |
+| 03 — Authentication & Authorization | Foundation complete | GraphQL registration/login, JWT access tokens, password hashing, GraphQL auth and role guards |
+| 04–12 | Planned | See the roadmap below; each phase is intended to be implemented and committed separately |
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+Phase 03 provides the authentication foundation. Full employee/user administration, role assignment workflows, and authorization policies will be completed in Phase 04 and later feature phases.
 
-## Project setup
+## Requirements
+
+- Node.js 24 or a compatible supported Node.js release
+- npm
+- Docker with Docker Compose (for local PostgreSQL)
+
+## Getting started
 
 ```bash
-$ npm install
+npm install
+cp .env.example .env
 ```
 
-## Compile and run the project
+Before starting the API, replace `JWT_ACCESS_SECRET` in `.env` with a unique random value of at least 32 characters. The example value is intentionally rejected by application startup validation.
+
+Start PostgreSQL and apply the Prisma migrations:
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+docker compose up -d postgres
+npm run prisma:deploy
 ```
 
-## Run tests
+Start the API in watch mode:
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm run start:dev
 ```
 
-## Deployment
+The GraphQL endpoint is `http://localhost:3000/graphql`. GraphQL introspection is enabled outside production; the GraphQL Playground UI is disabled.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+If local port `5432` is already in use, set `POSTGRES_PORT=5433` in `.env` and use this database URL:
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+```dotenv
+DATABASE_URL=postgresql://coffee:coffee@localhost:5433/coffee_shop?schema=public
+```
+
+To run the API and PostgreSQL as Compose services, ensure `.env` contains a real `JWT_ACCESS_SECRET`, then run:
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+docker compose up --build
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+The container starts by applying checked-in migrations before launching the API.
 
-## Resources
+## GraphQL examples
 
-Check out a few resources that may come in handy when working with NestJS:
+Register a customer account (new registrations cannot choose a privileged role):
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+```graphql
+mutation Register($input: RegisterInput!) {
+  register(input: $input) {
+    accessToken
+    user {
+      id
+      email
+      firstName
+      lastName
+      role
+    }
+  }
+}
+```
 
-## Support
+```json
+{
+  "input": {
+    "email": "customer@example.com",
+    "password": "a-unique-password-of-12-chars",
+    "firstName": "Coffee",
+    "lastName": "Guest"
+  }
+}
+```
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+Log in:
 
-## Stay in touch
+```graphql
+mutation Login($input: LoginInput!) {
+  login(input: $input) {
+    accessToken
+    user { id email role }
+  }
+}
+```
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+Use the returned access token as `Authorization: Bearer <token>` to query the authenticated user:
 
-## License
+```graphql
+query {
+  me {
+    id
+    email
+    firstName
+    lastName
+    role
+  }
+}
+```
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+## Project structure
+
+Feature code follows NestJS module boundaries, with CLI-generated modules, services, resolvers, and guards:
+
+```text
+src/
+  auth/       # registration, login, JWT, GraphQL guards/decorators
+  prisma/     # Prisma client service/module
+  users/      # user persistence and GraphQL user types
+  app.module.ts
+  main.ts
+prisma/
+  schema.prisma
+  migrations/
+```
+
+## Database commands
+
+```bash
+npm run prisma:generate  # regenerate Prisma Client
+npm run prisma:migrate   # create/apply a development migration
+npm run prisma:deploy    # apply checked-in migrations (deployment)
+```
+
+## Tests and checks
+
+```bash
+npm run build
+npm test -- --runInBand
+npm run test:e2e -- --runInBand
+npm run lint
+```
+
+## Development roadmap
+
+Each phase is a separate implementation checkpoint and should be committed after its relevant tests and validation pass.
+
+### Phase 01 — Project Setup: Complete
+
+- Initialize NestJS project.
+- Configure TypeScript and ESLint.
+- Install GraphQL and Apollo.
+- Configure environment variables.
+- Prepare Docker Compose foundation.
+
+### Phase 02 — Database Architecture: Complete
+
+- Configure PostgreSQL.
+- Install Prisma.
+- Design the initial database schema.
+- Create and apply the initial migration.
+- Establish initial model relationships.
+
+### Phase 03 — Authentication & Authorization: Foundation complete
+
+- User registration and login.
+- JWT access tokens.
+- Password hashing.
+- Role enum and role-based guard/decorator foundation.
+- GraphQL authentication guard and authenticated-user query.
+
+### Phase 04 — User Management
+
+- Create users.
+- Update user profiles.
+- Delete or deactivate users.
+- Manage employee accounts.
+- Assign roles and permissions.
+
+### Phase 05 — Product & Category Management
+
+- Create coffee categories.
+- Add products.
+- Update product details.
+- Manage prices.
+- Manage product availability.
+- Product search and filtering.
+
+### Phase 06 — Inventory Management
+
+- Track ingredients.
+- Manage stock.
+- Record stock movements.
+- Low-stock notifications.
+- Connect products with ingredients.
+
+### Phase 07 — Order Management
+
+- Create orders.
+- Add products to orders.
+- Calculate totals.
+- Manage order status.
+- Cancel orders.
+- Order history.
+
+### Phase 08 — Payment Management
+
+- Payment records.
+- Payment methods.
+- Payment status.
+- Refund records.
+- Payment-provider integration (later).
+
+### Phase 09 — Tables & Reservations
+
+- Manage coffee-shop tables.
+- Table availability.
+- Customer reservations.
+- Reservation status.
+
+### Phase 10 — Reports & Analytics
+
+- Daily sales.
+- Monthly revenue.
+- Best-selling products.
+- Order statistics.
+- Inventory reports.
+
+### Phase 11 — Testing & Optimization
+
+- Unit tests.
+- Integration tests.
+- E2E GraphQL tests.
+- Query optimization.
+- Pagination and security.
+
+### Phase 12 — Deployment & DevOps
+
+- Dockerize the application.
+- Production configuration.
+- Database backups.
+- CI/CD pipeline.
+- Logging and monitoring.

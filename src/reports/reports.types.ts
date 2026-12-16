@@ -1,7 +1,7 @@
 import { Field, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
 import { OrderStatus } from '@prisma/client';
 
-registerEnumType(OrderStatus, { name: 'ReportOrderStatus' });
+registerEnumType(OrderStatus, { name: 'OrderStatus' });
 
 @ObjectType()
 export class DailySalesObject {
@@ -19,7 +19,7 @@ export class BestSellerObject {
 
 @ObjectType()
 export class OrderStatusCountObject {
-  @Field(() => OrderStatus, { name: 'orderStatus' }) status!: OrderStatus;
+  @Field(() => OrderStatus) status!: OrderStatus;
   @Field(() => Int) count!: number;
 }
 

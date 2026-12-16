@@ -30,14 +30,6 @@ CREATE TABLE "low_stock_notifications" (
     "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "low_stock_notifications_pkey" PRIMARY KEY ("id")
 );
-CREATE TABLE "low_stock_notifications" (
-    "id" UUID NOT NULL,
-    "ingredient_id" UUID NOT NULL,
-    "message" VARCHAR(500) NOT NULL,
-    "is_read" BOOLEAN NOT NULL DEFAULT false,
-    "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT "low_stock_notifications_pkey" PRIMARY KEY ("id")
-);
 CREATE UNIQUE INDEX "ingredients_name_key" ON "ingredients"("name");
 CREATE INDEX "product_ingredients_ingredient_id_idx" ON "product_ingredients"("ingredient_id");
 CREATE INDEX "stock_movements_ingredient_id_created_at_idx" ON "stock_movements"("ingredient_id", "created_at");

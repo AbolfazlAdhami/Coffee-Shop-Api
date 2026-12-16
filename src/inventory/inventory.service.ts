@@ -108,6 +108,14 @@ export class InventoryService {
     }
     return this.prisma.$transaction(async (tx) => {
       await tx.product.findUniqueOrThrow({ where: { id: input.productId } });
+      const historicalUsage = await tx.orderIngredientUsage.count({
+        where: { productId: input.productId },
+      });
+      if (historicalUsage > 0) {
+        throw new BadRequestException(
+          'Ingredients cannot be changed after they have been used by an order',
+        );
+      }
       await tx.productIngredient.deleteMany({
         where: { productId: input.productId },
       });

@@ -15,6 +15,7 @@ describe('InventoryService', () => {
       lowStockNotification: jest.fn(),
       product: jest.fn(),
       productIngredient: jest.fn(),
+      orderIngredientUsage: jest.fn(),
     };
     service = new InventoryService(prisma as unknown as PrismaService);
   });
@@ -45,6 +46,8 @@ describe('InventoryService', () => {
 
   it('records an adjustment transactionally and rejects negative resulting stock', async () => {
     const tx = {
+      product: { findUniqueOrThrow: jest.fn() },
+      orderIngredientUsage: { count: jest.fn() },
       ingredient: { findUnique: jest.fn(), update: jest.fn() },
       stockMovement: { create: jest.fn() },
       lowStockNotification: { create: jest.fn() },
@@ -68,5 +71,28 @@ describe('InventoryService', () => {
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(tx.ingredient.update).not.toHaveBeenCalled();
+  });
+
+  it('refuses to rewrite product ingredients referenced by an order snapshot', async () => {
+    const tx = {
+      product: {
+        findUniqueOrThrow: jest.fn().mockResolvedValue({ id: 'product' }),
+      },
+      orderIngredientUsage: { count: jest.fn().mockResolvedValue(1) },
+      productIngredient: { deleteMany: jest.fn(), createMany: jest.fn() },
+    };
+    prisma.$transaction.mockImplementation(
+      (work: (client: typeof tx) => unknown) => work(tx),
+    );
+
+    await expect(
+      service.setProductIngredients({
+        productId: '00000000-0000-4000-8000-000000000001',
+        ingredients: [
+          { ingredientId: '00000000-0000-4000-8000-000000000002', quantity: 1 },
+        ],
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(tx.productIngredient.deleteMany).not.toHaveBeenCalled();
   });
 });

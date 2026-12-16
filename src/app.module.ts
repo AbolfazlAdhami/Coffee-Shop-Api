@@ -11,6 +11,7 @@ import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { InventoryModule } from './inventory/inventory.module';
+import { OrdersModule } from './orders/orders.module';
 
 interface GraphqlRequest {
   headers: Record<string, string | string[] | undefined>;
@@ -58,6 +59,7 @@ const validateEnvironment = (config: Record<string, unknown>) => {
     AuthModule,
     CatalogModule,
     InventoryModule,
+    OrdersModule,
   ],
   controllers: [AppController],
   providers: [AppService, HealthResolver],

@@ -23,6 +23,27 @@ enum OrderStatus {
   CANCELLED
 }
 
+enum PaymentMethod {
+  CASH
+  CARD
+  MOBILE
+  ONLINE
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum RefundStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
 model User {
   id           String   @id @default(uuid()) @db.Uuid
   email        String   @unique @db.VarChar(320)
@@ -132,6 +153,7 @@ model Order {
   updatedAt          DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
   user               User        @relation(fields: [userId], references: [id], onDelete: Restrict)
   items              OrderItem[]
+  payments           Payment[]
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
@@ -164,7 +186,39 @@ model OrderIngredientUsage {
   ingredient        Ingredient        @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
   productIngredient ProductIngredient @relation(fields: [productId, ingredientId], references: [productId, ingredientId], onDelete: Restrict)
 
-
   @@index([ingredientId])
   @@map("order_ingredient_usage")
+}
+
+model Payment {
+  id            String        @id @default(uuid()) @db.Uuid
+  orderId       String        @map("order_id") @db.Uuid
+  method        PaymentMethod
+  status        PaymentStatus @default(PENDING)
+  amount        Decimal       @db.Decimal(12, 2)
+  transactionId String?       @unique @map("transaction_id") @db.VarChar(255)
+  paidAt        DateTime?     @map("paid_at") @db.Timestamptz(3)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  order         Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  refunds       Refund[]
+
+  @@index([orderId, createdAt])
+  @@index([status, createdAt])
+  @@map("payments")
+}
+
+model Refund {
+  id          String       @id @default(uuid()) @db.Uuid
+  paymentId   String       @map("payment_id") @db.Uuid
+  amount      Decimal      @db.Decimal(12, 2)
+  reason      String       @db.VarChar(500)
+  status      RefundStatus @default(PENDING)
+  processedAt DateTime?    @map("processed_at") @db.Timestamptz(3)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  payment     Payment      @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId, createdAt])
+  @@map("refunds")
 }

@@ -94,6 +94,53 @@ export class CatalogService {
     });
   }
 
+  async listProductsCursor(filter: {
+    search?: string;
+    categoryId?: string;
+    isAvailable?: boolean;
+    afterName?: string;
+    afterId?: string;
+    take?: number;
+  }) {
+    const take = filter.take ?? 50;
+    if (!Number.isInteger(take) || take < 1 || take > 100)
+      throw new RangeError('Product page size must be between 1 and 100');
+    const search = filter.search?.trim();
+    const searchConditions = search
+      ? [
+          { name: { contains: search, mode: 'insensitive' as const } },
+          { description: { contains: search, mode: 'insensitive' as const } },
+        ]
+      : [];
+    const cursorConditions =
+      filter.afterName && filter.afterId
+        ? [
+            { name: { gt: filter.afterName } },
+            { name: filter.afterName, id: { gt: filter.afterId } },
+          ]
+        : [];
+    return this.prisma.product.findMany({
+      where: {
+        ...(filter.categoryId ? { categoryId: filter.categoryId } : {}),
+        ...(filter.isAvailable === undefined
+          ? { isAvailable: true }
+          : { isAvailable: filter.isAvailable }),
+        ...(searchConditions.length || cursorConditions.length
+          ? {
+              AND: [
+                ...(searchConditions.length ? [{ OR: searchConditions }] : []),
+                ...(cursorConditions.length ? [{ OR: cursorConditions }] : []),
+              ],
+            }
+          : {}),
+        category: { isActive: true },
+      },
+      include: { category: true },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      take,
+    });
+  }
+
   async createProduct(input: CreateProductInput) {
     try {
       return await this.prisma.product.create({

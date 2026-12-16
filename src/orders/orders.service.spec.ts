@@ -144,6 +144,24 @@ describe('OrdersService', () => {
     );
   });
 
+  it('scopes cursor-paginated history and bounds page size', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    const service = new OrdersService({
+      order: { findMany },
+    } as unknown as PrismaService);
+    await service.listHistoryPage(customer, undefined, 20);
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: customer.id },
+        orderBy: { id: 'desc' },
+        take: 20,
+      }),
+    );
+    expect(() => service.listHistoryPage(customer, undefined, 101)).toThrow(
+      BadRequestException,
+    );
+  });
+
   it('only lets customers read their own order detail', async () => {
     const findUnique = jest.fn().mockResolvedValue(order);
     const detailService = new OrdersService({

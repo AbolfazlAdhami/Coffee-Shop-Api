@@ -26,6 +26,26 @@ export class OrdersService {
     });
   }
 
+  listHistoryPage(user: User, afterId?: string, take = 50) {
+    if (!Number.isInteger(take) || take < 1 || take > 100)
+      throw new BadRequestException(
+        'Order page size must be between 1 and 100',
+      );
+    return this.prisma.order.findMany({
+      where: {
+        ...(user.role === 'EMPLOYEE' ||
+        user.role === 'MANAGER' ||
+        user.role === 'ADMIN'
+          ? {}
+          : { userId: user.id }),
+        ...(afterId ? { id: { lt: afterId } } : {}),
+      },
+      include: orderInclude,
+      orderBy: { id: 'desc' },
+      take,
+    });
+  }
+
   async getOrder(user: User, orderId: string) {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },

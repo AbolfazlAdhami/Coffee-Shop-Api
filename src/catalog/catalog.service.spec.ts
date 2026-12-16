@@ -46,7 +46,7 @@ describe('CatalogService', () => {
       where: {
         isAvailable: boolean;
         category: { isActive: boolean };
-        OR: Array<Record<string, { contains: string; mode: string }>>;
+        AND: Array<{ OR: Array<Record<string, unknown>> }>;
       };
       take: number;
     };
@@ -64,5 +64,33 @@ describe('CatalogService', () => {
     await expect(
       service.setCategoryActive('missing', false),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('uses a bounded stable cursor for product search pages', async () => {
+    let query: unknown;
+    prisma.product.findMany.mockImplementation((args: unknown) => {
+      query = args;
+      return Promise.resolve([]);
+    });
+    await service.listProductsCursor({ search: ' latte ', take: 25 });
+    const cursorQuery = query as {
+      where: {
+        isAvailable: boolean;
+        category: { isActive: boolean };
+        OR: Array<Record<string, { contains: string; mode: string }>>;
+      };
+      orderBy: Array<{ name?: string; id?: string }>;
+      take: number;
+    };
+    expect(cursorQuery.orderBy).toEqual([{ name: 'asc' }, { id: 'asc' }]);
+    expect(cursorQuery.take).toBe(25);
+    expect(cursorQuery.where.isAvailable).toBe(true);
+    expect(cursorQuery.where.category.isActive).toBe(true);
+    const searchConditions = (
+      cursorQuery.where.AND as unknown as Array<{ OR: unknown[] }>
+    )[0].OR;
+    expect(searchConditions[0]).toEqual({
+      name: { contains: 'latte', mode: 'insensitive' },
+    });
   });
 });

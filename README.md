@@ -4,12 +4,14 @@ A GraphQL API for managing coffee-shop operations, built with NestJS, Apollo Ser
 
 ## Project status
 
-| Phase | Status | Notes |
-| --- | --- | --- |
-| 01 — Project Setup | Complete | NestJS, GraphQL/Apollo, environment configuration, Docker foundation |
-| 02 — Database Architecture | Complete | PostgreSQL, Prisma, initial `User`/`Role` schema and migration |
+| Phase                               | Status              | Notes                                                                                         |
+| ----------------------------------- | ------------------- | --------------------------------------------------------------------------------------------- |
+| 01 — Project Setup                  | Complete            | NestJS, GraphQL/Apollo, environment configuration, Docker foundation                          |
+| 02 — Database Architecture          | Complete            | PostgreSQL, Prisma, initial `User`/`Role` schema and migration                                |
 | 03 — Authentication & Authorization | Foundation complete | GraphQL registration/login, JWT access tokens, password hashing, GraphQL auth and role guards |
-| 04–12 | Planned | See the roadmap below; each phase is intended to be implemented and committed separately |
+| 04–10                               | Complete            | See the roadmap below; each phase is committed separately                                     |
+| 11 — Testing & Optimization         | In progress         | Cursor pagination, query safety, and GraphQL E2E coverage                                     |
+| 12 — Deployment & DevOps            | Planned             | Production deployment, backups, CI/CD, logging, monitoring                                    |
 
 Phase 03 provides the authentication foundation. Full employee/user administration, role assignment workflows, and authorization policies will be completed in Phase 04 and later feature phases.
 
@@ -93,7 +95,11 @@ Log in:
 mutation Login($input: LoginInput!) {
   login(input: $input) {
     accessToken
-    user { id email role }
+    user {
+      id
+      email
+      role
+    }
   }
 }
 ```
@@ -118,9 +124,15 @@ Feature code follows NestJS module boundaries, with CLI-generated modules, servi
 
 ```text
 src/
-  auth/       # registration, login, JWT, GraphQL guards/decorators
-  prisma/     # Prisma client service/module
-  users/      # user persistence and GraphQL user types
+  auth/          # registration, login, JWT, GraphQL guards/decorators
+  catalog/       # categories and products
+  inventory/     # ingredients, stock and alerts
+  orders/        # orders and order history
+  payments/      # payments and refunds (no provider integration yet)
+  reservations/  # tables and customer bookings
+  reports/       # sales and inventory analytics
+  prisma/        # Prisma client service/module
+  users/         # user persistence and GraphQL user types
   app.module.ts
   main.ts
 prisma/
@@ -144,6 +156,8 @@ npm test -- --runInBand
 npm run test:e2e -- --runInBand
 npm run lint
 ```
+
+Service-level tests run without PostgreSQL. Database-backed integration tests should use a dedicated test database configured with `DATABASE_URL`; never point destructive test setup at development or production databases. E2E tests run the Nest application and exercise GraphQL schema and authorization behavior with the Prisma provider overridden.
 
 ## Development roadmap
 
@@ -175,7 +189,7 @@ Each phase is a separate implementation checkpoint and should be committed after
 - Role-based access control (RBAC).
 - GraphQL authentication guards.
 
-### Phase 04 — User Management
+### Phase 04 — User Management (Complete)
 
 - Create users.
 - Update user profiles.
@@ -183,7 +197,7 @@ Each phase is a separate implementation checkpoint and should be committed after
 - Manage employee accounts.
 - Assign roles and permissions.
 
-### Phase 05 — Product & Category Management
+### Phase 05 — Product & Category Management (Complete)
 
 - Create coffee categories.
 - Add products.
@@ -192,7 +206,7 @@ Each phase is a separate implementation checkpoint and should be committed after
 - Manage product availability.
 - Product search and filtering.
 
-### Phase 06 — Inventory Management
+### Phase 06 — Inventory Management (Complete)
 
 - Track ingredients.
 - Manage stock.
@@ -200,7 +214,7 @@ Each phase is a separate implementation checkpoint and should be committed after
 - Low-stock notifications.
 - Connect products with ingredients.
 
-### Phase 07 — Order Management
+### Phase 07 — Order Management (Complete)
 
 - Create orders.
 - Add products to orders.
@@ -209,7 +223,7 @@ Each phase is a separate implementation checkpoint and should be committed after
 - Cancel orders.
 - Order history.
 
-### Phase 08 — Payment Management
+### Phase 08 — Payment Management (Complete; provider integration later)
 
 - Payment records.
 - Payment methods.
@@ -217,14 +231,14 @@ Each phase is a separate implementation checkpoint and should be committed after
 - Refund records.
 - Payment provider integration (later).
 
-### Phase 09 — Tables & Reservations
+### Phase 09 — Tables & Reservations (Complete)
 
 - Manage coffee shop tables.
 - Table availability.
 - Customer reservations.
 - Reservation status.
 
-### Phase 10 — Reports & Analytics
+### Phase 10 — Reports & Analytics (Complete)
 
 - Daily sales.
 - Monthly revenue.
@@ -232,7 +246,7 @@ Each phase is a separate implementation checkpoint and should be committed after
 - Order statistics.
 - Inventory reports.
 
-### Phase 11 — Testing & Optimization
+### Phase 11 — Testing & Optimization (In progress)
 
 - Unit tests.
 - Integration tests.
@@ -240,7 +254,7 @@ Each phase is a separate implementation checkpoint and should be committed after
 - Query optimization.
 - Pagination and security.
 
-### Phase 12 — Deployment & DevOps
+### Phase 12 — Deployment & DevOps (Planned)
 
 - Dockerize application.
 - Production configuration.

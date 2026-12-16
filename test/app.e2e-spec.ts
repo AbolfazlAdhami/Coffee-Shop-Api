@@ -43,6 +43,39 @@ describe('AppController (e2e)', () => {
       });
   });
 
+  it('exposes the roadmap feature queries in the GraphQL schema', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/graphql')
+      .send({ query: '{ __schema { queryType { fields { name } } } }' })
+      .expect(200);
+    const names = (
+      response.body as {
+        data: { __schema: { queryType: { fields: Array<{ name: string }> } } };
+      }
+    ).data.__schema.queryType.fields.map(({ name }) => name);
+    expect(names).toEqual(
+      expect.arrayContaining([
+        'productsPage',
+        'orderHistoryPage',
+        'paymentsList',
+        'cafeTables',
+        'dailySales',
+        'monthlyRevenue',
+      ]),
+    );
+  });
+
+  it('rejects unauthenticated access to protected GraphQL fields', () => {
+    return request(app.getHttpServer())
+      .post('/graphql')
+      .send({ query: '{ orderHistory { id } }' })
+      .expect(200)
+      .expect(({ body }) => {
+        const response = body as { errors?: Array<{ message: string }> };
+        expect(response.errors?.[0]?.message).toContain('bearer access token');
+      });
+  });
+
   afterEach(async () => {
     await app.close();
   });

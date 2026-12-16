@@ -10,7 +10,10 @@ import { CreateCategoryInput } from './dto/create-category.input';
 import { UpdateCategoryInput } from './dto/update-category.input';
 import { CreateProductInput } from './dto/create-product.input';
 import { UpdateProductInput } from './dto/update-product.input';
-import { ProductFilterInput } from './dto/product-filter.input';
+import {
+  ProductCursorFilterInput,
+  ProductFilterInput,
+} from './dto/product-filter.input';
 
 @Resolver()
 export class CatalogResolver {
@@ -24,6 +27,15 @@ export class CatalogResolver {
   @Query(() => [ProductObject])
   products(@Args('filter', { nullable: true }) filter?: ProductFilterInput) {
     return this.catalogService.listProducts(filter ?? new ProductFilterInput());
+  }
+
+  @Query(() => [ProductObject])
+  productsPage(
+    @Args('filter', { nullable: true }) filter?: ProductCursorFilterInput,
+  ) {
+    return this.catalogService.listProductsCursor(
+      filter ?? new ProductCursorFilterInput(),
+    );
   }
 
   @Mutation(() => CategoryObject)

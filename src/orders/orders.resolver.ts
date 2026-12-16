@@ -20,6 +20,16 @@ export class OrdersResolver {
     return this.orders.listHistory(user);
   }
 
+  @Query(() => [OrderObject])
+  orderHistoryPage(
+    @CurrentUser() user: User,
+    @Args('afterId', { nullable: true }) afterId?: string,
+    @Args('take', { type: () => Number, nullable: true, defaultValue: 50 })
+    take = 50,
+  ) {
+    return this.orders.listHistoryPage(user, afterId, take);
+  }
+
   @Query(() => OrderObject)
   order(@CurrentUser() user: User, @Args('orderId') orderId: string) {
     return this.orders.getOrder(user, orderId);

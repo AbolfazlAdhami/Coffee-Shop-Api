@@ -4,16 +4,28 @@ A GraphQL API for managing coffee-shop operations, built with NestJS, Apollo Ser
 
 ## Project status
 
-| Phase                               | Status              | Notes                                                                                         |
-| ----------------------------------- | ------------------- | --------------------------------------------------------------------------------------------- |
-| 01 — Project Setup                  | Complete            | NestJS, GraphQL/Apollo, environment configuration, Docker foundation                          |
-| 02 — Database Architecture          | Complete            | PostgreSQL, Prisma, initial `User`/`Role` schema and migration                                |
-| 03 — Authentication & Authorization | Foundation complete | GraphQL registration/login, JWT access tokens, password hashing, GraphQL auth and role guards |
-| 04–10                               | Complete            | See the roadmap below; each phase is committed separately                                     |
-| 11 — Testing & Optimization         | In progress         | Cursor pagination, query safety, and GraphQL E2E coverage                                     |
-| 12 — Deployment & DevOps            | Planned             | Production deployment, backups, CI/CD, logging, monitoring                                    |
+| Phase                               | Status   | Notes                                                                                         |
+| ----------------------------------- | -------- | --------------------------------------------------------------------------------------------- |
+| 01 — Project Setup                  | Complete | NestJS, GraphQL/Apollo, environment configuration, Docker foundation                          |
+| 02 — Database Architecture          | Complete | PostgreSQL, Prisma, initial `User`/`Role` schema and migration                                |
+| 03 — Authentication & Authorization | Complete | GraphQL registration/login, JWT access tokens, password hashing, GraphQL auth and role guards |
+| 04–11                               | Complete | User/catalog/inventory/orders/payments/reservations/reports, pagination, testing              |
+| 11 — Testing & Optimization         | Complete | Bounded cursor pagination, input limits, GraphQL schema/auth E2E checks                       |
+| 12 — Deployment & DevOps            | Planned  | Production deployment, backups, CI/CD, logging, monitoring                                    |
 
-Phase 03 provides the authentication foundation. Full employee/user administration, role assignment workflows, and authorization policies will be completed in Phase 04 and later feature phases.
+Phases 01–11 are implemented. Phase 12 — production deployment and operations — remains planned. Phase 03 established authentication; Phase 04 added employee/user administration and role management.
+
+## Features
+
+- JWT-authenticated GraphQL operations and role-based authorization (`CUSTOMER`, `EMPLOYEE`, `MANAGER`, `ADMIN`).
+- User profiles and employee account administration.
+- Product categories, products, availability, search, and filtering.
+- Ingredient stock, product recipes, movements, and low-stock notifications.
+- Orders with price snapshots, stock deduction, status transitions, cancellation, and history.
+- Payment records and refunds. **Provider integration is not included yet**; payment status updates are internal records only.
+- Cafe tables and reservations with overlap/capacity checks.
+- Staff-only sales, order, and inventory reports.
+- Bounded cursor pagination for product and order queries.
 
 ## Requirements
 
@@ -43,7 +55,7 @@ Start the API in watch mode:
 npm run start:dev
 ```
 
-The GraphQL endpoint is `http://localhost:3000/graphql`. GraphQL introspection is enabled outside production; the GraphQL Playground UI is disabled.
+The GraphQL endpoint is `http://localhost:3000/graphql`. GraphQL introspection is enabled outside production; the GraphQL Playground UI is disabled. The code-first schema is generated to `src/schema.gql` when the application starts.
 
 If local port `5432` is already in use, set `POSTGRES_PORT=5433` in `.env` and use this database URL:
 
@@ -60,6 +72,8 @@ docker compose up --build
 The container starts by applying checked-in migrations before launching the API.
 
 ## GraphQL examples
+
+Use the token returned by registration/login as an `Authorization: Bearer <token>` HTTP header for protected operations. Public queries include `health`, `categories`, `products`, `productsPage`, and `cafeTables`; sensitive user, order, payment, reservation, inventory, and report queries require authentication (and some require staff roles).
 
 Register a customer account (new registrations cannot choose a privileged role):
 
@@ -118,6 +132,55 @@ query {
 }
 ```
 
+Search the catalog using bounded cursor pagination:
+
+```graphql
+query Products($filter: ProductCursorFilterInput) {
+  productsPage(filter: $filter) {
+    id
+    name
+    price
+    isAvailable
+  }
+}
+```
+
+```json
+{ "filter": { "search": "latte", "take": 25 } }
+```
+
+For the next page, send `afterName` and `afterId` from the last product returned; both are needed to continue the stable name/ID ordering. Page size is limited to 100.
+
+Create an order (the server reads prices and calculates totals; clients cannot submit prices):
+
+```graphql
+mutation CreateOrder($input: CreateOrderInput!) {
+  createOrder(input: $input) {
+    id
+    status
+    total
+    items {
+      productName
+      quantity
+      unitPrice
+      lineTotal
+    }
+  }
+}
+```
+
+```json
+{
+  "input": {
+    "items": [
+      { "productId": "00000000-0000-4000-8000-000000000001", "quantity": 2 }
+    ]
+  }
+}
+```
+
+Sales, order, and inventory reports are restricted to employees, managers, and admins. Refunds and catalog/table administration are restricted to manager/admin roles.
+
 ## Project structure
 
 Feature code follows NestJS module boundaries, with CLI-generated modules, services, resolvers, and guards:
@@ -146,6 +209,7 @@ prisma/
 npm run prisma:generate  # regenerate Prisma Client
 npm run prisma:migrate   # create/apply a development migration
 npm run prisma:deploy    # apply checked-in migrations (deployment)
+npx prisma migrate status # inspect migration status
 ```
 
 ## Tests and checks
@@ -157,7 +221,7 @@ npm run test:e2e -- --runInBand
 npm run lint
 ```
 
-Service-level tests run without PostgreSQL. Database-backed integration tests should use a dedicated test database configured with `DATABASE_URL`; never point destructive test setup at development or production databases. E2E tests run the Nest application and exercise GraphQL schema and authorization behavior with the Prisma provider overridden.
+Service-level tests run without PostgreSQL. The current E2E suite boots Nest and checks GraphQL health, schema exposure, and unauthenticated access with the Prisma provider overridden; it does not yet test database-backed workflows. Use a dedicated test database for any future database integration tests, never a development or production database.
 
 ## Development roadmap
 
@@ -180,7 +244,7 @@ Each phase is a separate implementation checkpoint and should be committed after
 - Create migrations.
 - Establish model relationships.
 
-### Phase 03 — Authentication & Authorization (Foundation complete)
+### Phase 03 — Authentication & Authorization (Complete)
 
 - User registration.
 - Login.
@@ -246,13 +310,15 @@ Each phase is a separate implementation checkpoint and should be committed after
 - Order statistics.
 - Inventory reports.
 
-### Phase 11 — Testing & Optimization (In progress)
+### Phase 11 — Testing & Optimization (Complete)
 
 - Unit tests.
 - Integration tests.
 - E2E GraphQL tests.
-- Query optimization.
-- Pagination and security.
+- Aggregate queries and database-side low-stock filtering.
+- Bounded cursor pagination and authorization checks.
+
+Current automated coverage: 39 unit tests and 4 GraphQL E2E tests. Database-backed integration tests remain a future improvement; use a dedicated test database before adding them.
 
 ### Phase 12 — Deployment & DevOps (Planned)
 
